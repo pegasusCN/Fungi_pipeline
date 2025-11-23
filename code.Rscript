@@ -1,0 +1,798 @@
+tree_info <- unique(tree_info)
+
+library(dplyr)
+
+# 转换new_family_abundance为长格式，方便合并样本分组信息
+long_abundance <- new_family_abundance %>%
+  as.data.frame() %>%
+  tibble::rownames_to_column(var = "Family") %>%
+  tidyr::pivot_longer(cols = -Family, names_to = "Sample", values_to = "Abundance")
+
+# 合并样本分组信息
+merged_data <- long_abundance %>%
+  left_join(sample_info, by = c("Sample" = "sample"))
+
+# 计算每个分组中每个科的丰度平均值
+average_abundance <- merged_data %>%
+  group_by(group, Family) %>%
+  summarise(mean_abundance = mean(Abundance, na.rm = TRUE)) %>%
+  ungroup()
+
+# 将结果转为宽格式（可选，按需求）
+# 构建递归函数生成嵌套的 Newick 格式
+build_tree <- function(data, level) {
+    # 当前层级的唯一分类
+    unique_groups <- unique(data[[level]])
+    
+    # 如果是最底层（family），直接返回
+    if (level == "genus") {
+        return(paste0(unique_groups, collapse = ","))
+    }
+    
+    # 获取下一层级
+    next_level <- switch(level,
+                         phylum = "class",
+                         class = "order",
+                         order = "family",
+						 family = "genus")
+    
+    # 对每个当前层级分类递归生成子树
+    branches <- sapply(unique_groups, function(group) {
+        # 筛选属于当前分类的数据
+        sub_data <- data[data[[level]] == group, ]
+        # 递归生成子树
+        sub_tree <- build_tree(sub_data, next_level)
+        # 拼接当前分类和子树
+        paste0("(", sub_tree, ")", group)
+    })
+    
+    # 合并所有分支
+    return(paste0(branches, collapse = ","))
+}
+
+# 从顶层（phylum）开始构建树
+newick_tree <- paste0("(", build_tree(tree_info, "phylum"), ");")
+Sporisorium_data <- genus_abundance["Sporisorium", , drop = FALSE]  # 提取单行，防止变为向量
+Sporisorium_data <- as.data.frame(t(Sporisorium_data))  # 转置以使样本名作为行
+Sporisorium_data$sample <- rownames(Sporisorium_data)
+colnames(Sporisorium_data)[1] <- "abundance"
+Sporisorium_data <- Sporisorium_data %>%
+inner_join(need_sample_info, by = "sample")  # 合并分组信息
+# 确保分组信息是因子类型
+Sporisorium_data$group <- factor(Sporisorium_data$group, levels = unique(Sporisorium_data$group))
+sorted_Sporisorium_data <- Sporisorium_data %>%
+mutate(group = factor(group, levels = custom_order)) %>%
+arrange(group)
+ggplot(sorted_Sporisorium_data, aes(x = group, y = abundance, fill = group)) +
+    geom_boxplot(outlier.shape = NA) + scale_fill_manual(values = c("blue", "gray", "red"))+
+    theme_bw()+theme( axis.title.x = element_blank(),  # 去掉x轴标题
+                      axis.text.x = element_blank(),   # 去掉x轴坐标
+                      legend.position = "none",text = element_text(size = 30,face = 'bold'),  panel.grid = element_blank(),      # 去掉所有网格线
+                      panel.grid.major = element_blank(), # 去掉主要网格线
+                      panel.grid.minor = element_blank(),axis.ticks = element_blank() )+geom_signif(
+        comparisons = list(c('Normal','Ployp'), c('Ployp','CRC'),c('Normal','CRC')),
+        map_signif_level = TRUE,test="wilcox.test",step_increase = .1,textsize = 10,size = 1
+    )geom_text(aes(label = sprintf("%.3f", value)), size = 3) +  # 标注p-value
+scale_fill_gradient2(low = "blue", mid = "white", high = "red", midpoint = 0) +
+theme_minimal() +
+theme(text = element_text(size=20),axis.text.x = element_text(angle = 45, hjust = 1),
+axis.title = element_blank()) +
+coord_fixed()  # 保持格子为正方形
+ggplot(cor_long, aes(x = Var2, y = Var1, fill = value)) +
+geom_tile(color = "grey") +                           # 格子边框
+geom_text(aes(label = sprintf("%.2f", value)), size = 5) +  # 标注p-value
+scale_fill_gradient2(low = "blue", mid = "white", high = "red", midpoint = 0) +
+theme_minimal() +
+theme(text = element_text(size=20),axis.text.x = element_text(angle = 45, hjust = 1),
+axis.title = element_blank()) +
+coord_fixed()  # 保持格子为正方形
+ggplot(cor_long, aes(x = Var2, y = Var1, fill = value)) +
+geom_tile(color = "grey") +                           # 格子边框
+geom_text(aes(label = sprintf("%.2f", value)), size = 4) +  # 标注p-value
+scale_fill_gradient2(low = "blue", mid = "white", high = "red", midpoint = 0) +
+theme_minimal() +
+theme(text = element_text(size=20),axis.text.x = element_text(angle = 45, hjust = 1),
+axis.title = element_blank()) +
+coord_fixed()  # 保持格子为正方形
+cor_long <- melt(cor_data)
+gc()
+View(select_31_marker_info)
+extra_data <- readxl::read_xls('./202510_DATA/BZ20250925533256-166sam_Results/mag.tax.xls')
+extra_data <- readxl::read_xls('./202510_DATA/BZ20250925533256-166sam_Results/mag.tax.xls')
+extra_data <- readxl::read_xls('./202510_DATA/BZ20250925533256-166sam_Results/mag.tax.xls')
+extra_data <- read.csv('./202510_DATA/BZ20250925533256-166sam_Results/mag.tax.xls')
+View(extra_data)
+extra_data <- readxl::read_xlsx('./202510_DATA/BZ20250925533256-166sam_Results/mag.tax.xls')
+extra_data <- readxl::read_xls(path = './202510_DATA/BZ20250925533256-166sam_Results/mag.tax.xls')
+extra_data <- readxl::read_xlsx('./202510_DATA/BZ20250925533256-166sam_Results/mag.xlsx')
+gc()
+extra_data <- readxl::read_xlsx('./202510_DATA/BZ20250925533256-166sam_Results/mag.xlsx')
+library(data.table)
+extra_data <- fread("./202510_DATA/BZ20250925533256-166sam_Results/mag.csv")
+save.image()
+extra_data$taxonomy
+View(select_31_marker_info)
+paste('g',select_31_marker_info$feature)
+paste('g__',select_31_marker_info$feature)
+paste('g',select_31_marker_info$feature,sep = '__')
+genus_patterns <- paste0("g__", select_31_marker_info$feature)
+genus_patterns
+filtered_extra_data <- extra_data[Reduce(`|`, lapply(genus_patterns, grepl, extra_data$taxonomy)), ]
+View(filtered_extra_data)
+View(filtered_extra_data)
+filtered_extra_data$TPM <- NULL
+library(stringr)
+filtered_extra_data <- filtered_extra_data %>%
+mutate(genus = str_extract(taxonomy, "g__[^;]+")) %>%   # 提取 g__ 开头到分号前
+mutate(genus = str_replace(genus, "g__", ""))            # 去掉 g__ 前缀
+filtered_extra_data_genus_mean <- filtered_extra_data  %>%
+select(-taxonomy) %>%
+group_by(genus) %>%
+summarise(across(everything(), mean, na.rm = TRUE))
+filtered_extra_data_genus_mean <- as.data.frame(filtered_extra_data_genus_mean)
+rownames(filtered_extra_data_genus_mean) <- filtered_extra_data_genus_mean$genus
+filtered_extra_data_genus_mean <- filtered_extra_data_genus_mean[, -1]
+View(filtered_extra_data_genus_mean)
+table(select_31_marker_info$feature %in% rownames(filtered_extra_data_genus_mean ))
+View(select_31_marker_info)
+table(select_31_marker_info$group)
+table(select_31_marker_info$feature %in% rownames(filtered_extra_data_genus_mean ))
+filtered_extra_data_genus_mean <- filtered_extra_data_genus_mean[select_31_marker_info$feature,]
+filtered_extra_data_genus_mean[is.na(rownames(filtered_extra_data_genus_mean )),]
+is.na(rownames(filtered_extra_data_genus_mean ))
+filtered_extra_data_genus_mean[anyNA(rownames(filtered_extra_data_genus_mean )),]
+filtered_extra_data_genus_mean[anyNA(filtered_extra_data_genus_mean ),]
+table(anyNA(filtered_extra_data_genus_mean ))
+dim(filtered_extra_data_genus_mean %>%
+filter(!if_all(everything(), is.na)))
+filtered_extra_data_genus_mean <- filtered_extra_data_genus_mean %>%
+filter(!if_all(everything(), is.na))
+subset_train_data <- train_data_new[train_data_new$group %in% c('Normal','CRC'),]
+subset_test_data <- test_data_new[test_data_new$group %in% c('Normal','CRC'),]
+X_train <- subset_train_data[,2:32]
+y_train <- as.factor(subset_train_data$group)
+ctrl <- trainControl(method = "cv", number = 10) # 选择10折交叉验证。
+# 定义参数网格
+grid <- expand.grid(mtry = c(2: 6))  # 每棵树中用于分裂的特征数量，这里只是随便给的测试，主要为了介绍如何调参，并非最优选择。
+# 使用caret包进行调参
+rf_model <- train(x = X_train, y = y_train,
+method = "rf",
+trControl = ctrl,
+tuneGrid = grid)
+# 输出最佳模型和参数
+print(rf_model)
+grid <- expand.grid(mtry = c(4))
+modellist <- list()
+# 调整的参数是决策树的数量
+for (ntree in c(50, 70, 90)) {
+set.seed(123)
+fit <- train(x = X_train, y = y_train, method="rf",
+metric="Accuracy", tuneGrid=grid,
+trControl=ctrl, ntree=ntree)
+key <- toString(ntree)
+modellist[[key]] <- fit
+print(ntree)
+}
+# compare results
+results <- resamples(modellist)
+# 输出最佳模型和参数
+summary(results) # 根据输出的结果选择ntree
+final_model <- randomForest(x = X_train, y = y_train,mtry = 6,ntree = 90)
+extra_sample_info <- read.csv('./202510_DATA/sample_info.csv')
+View(extra_sample_info)
+View(subset_test_data)
+View(subset_test_data)
+View(extra_sample_info)
+extra_sample_info <- extra_sample_info %>%
+mutate(group = ifelse(grepl("CRC", Sample.Name), "CRC", "Normal"))
+View(extra_sample_info)
+View(filtered_extra_data)
+View(filtered_extra_data_genus_mean)
+tt <- t(filtered_extra_data_genus_mean)
+View(tt)
+View(extra_sample_info)
+tt$group <- extra_sample_info$group[match(rownames(tt), extra_sample_info$Run)]
+tt <- as.data.frame(t(filtered_extra_data_genus_mean))
+tt$group <- extra_sample_info$group[match(rownames(tt), extra_sample_info$Run)]
+tt2 <- tt[order(tt$group), ]
+tt2$group[1]
+table(tt2$group)
+View(merged_31_fungi_bact_virus_key_expr)
+subset_train_data
+train_data_new[train_data_new$group == 'CRC'),]
+train_data_new[train_data_new$group == 'CRC',]
+View(merged_31_key_diff_value)
+View(merged_31_fungi_bact_virus_key_expr)
+select_31_marker_info$group == 'fungi'
+select_31_marker_info$feature[select_31_marker_info$group == 'fungi']
+train_data_new[train_data_new$group == 'CRC',select_31_marker_info$feature[select_31_marker_info$group == 'fungi']
+train_data_new[train_data_new$group == 'CRC',select_31_marker_info$feature[select_31_marker_info$group == 'fungi']]
+View(train_data_new)
+train_data_new[,select_31_marker_info$feature[select_31_marker_info$group == 'fungi']]
+select_31_marker_info$feature[select_31_marker_info$group == 'fungi']
+select_31_marker_info$feature[select_31_marker_info$group == 'fungi',]
+select_31_marker_info$feature[select_31_marker_info$group == 'fungi']
+train_data_new$Rhizopus stolonifer
+train_data_new$`Rhizopus stolonifer`
+str_replace(' ','.',select_31_marker_info$feature[select_31_marker_info$group == 'fungi'])
+str_replace('\ ','.',select_31_marker_info$feature[select_31_marker_info$group == 'fungi'])
+str_replace('\ ','aa',select_31_marker_info$feature[select_31_marker_info$group == 'fungi'])
+str_replace('\ ','\.',select_31_marker_info$feature[select_31_marker_info$group == 'fungi'])
+str_replace('\ ','\\.',select_31_marker_info$feature[select_31_marker_info$group == 'fungi'])
+str_replace('\ ','.',select_31_marker_info$feature[select_31_marker_info$group == 'fungi'])
+str_replace('\\ ','.',select_31_marker_info$feature[select_31_marker_info$group == 'fungi'])
+str_replace(select_31_marker_info$feature[select_31_marker_info$group == 'fungi'],' ','.')
+key_fungi <- c('')
+key_fungi <- c('Penicillium.sp..PG106-07D','Rhizopus.stolonifer','Penicillium.citrinum')
+train_data_new[train_data_new$group == 'CRC',key_fungi]
+key_fungi
+key_fungi <- c('Penicillium.sp..PG106.07D','Rhizopus.stolonifer','Penicillium.citrinum')
+train_data_new[train_data_new$group == 'CRC',key_fungi]
+train_data_new[train_data_new$group == 'CRC'[1:82],key_fungi]
+train_data_new[train_data_new$group == 'CRC',key_fungi][1:82]
+train_data_new[train_data_new$group == 'CRC',key_fungi]
+train_data_new[train_data_new$group == 'CRC',key_fungi][1:82,]
+dim(train_data_new[train_data_new$group == 'CRC',key_fungi][1:82,])
+View(tt2)
+tt2$group
+tt3 <- cbind(tt2,rbind(train_data_new[train_data_new$group == 'CRC',key_fungi][1:82,],train_data_new[train_data_new$group == 'Normal',key_fungi][1:84,]))
+View(tt3)
+y_train <- as.factor(tt3$group)
+y_test <- as.factor(tt3$group)
+y_test
+tt3$group <- NULL
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+X_train <- subset_train_data[,2:32]
+y_train <- as.factor(subset_train_data$group)
+ctrl <- trainControl(method = "cv", number = 10) # 选择10折交叉验证。
+# 定义参数网格
+grid <- expand.grid(mtry = c(2: 6))  # 每棵树中用于分裂的特征数量，这里只是随便给的测试，主要为了介绍如何调参，并非最优选择。
+# 使用caret包进行调参
+rf_model <- train(x = X_train, y = y_train,
+method = "rf",
+trControl = ctrl,
+tuneGrid = grid)
+# 输出最佳模型和参数
+print(rf_model)
+grid <- expand.grid(mtry = c(4))
+modellist <- list()
+# 调整的参数是决策树的数量
+for (ntree in c(50, 70, 90)) {
+set.seed(123)
+fit <- train(x = X_train, y = y_train, method="rf",
+metric="Accuracy", tuneGrid=grid,
+trControl=ctrl, ntree=ntree)
+key <- toString(ntree)
+modellist[[key]] <- fit
+print(ntree)
+}
+# compare results
+results <- resamples(modellist)
+# 输出最佳模型和参数
+summary(results) # 根据输出的结果选择ntree
+final_model <- randomForest(x = X_train, y = y_train,mtry = 6,ntree = 90)
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+confusion_matrix <- confusionMatrix(test_predictions, y_test)
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(all_roc_data, aes(x = 1 - specificities, y = sensitivities,color=fold)) +geom_line(size = 1)+
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray")  +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)+
+scale_color_discrete(name = "Fold (AUC)", labels = unique(all_roc_data$auc_label)) +  # 更新legend的标签
+theme(legend.position = c(0.75,0.5),legend.text = element_text(size=20,face='bold'))
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+View(roc_data_test)
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+View(test_predictions)
+y_test
+test_predictions[, 2]
+test_predictions[, 2]
+y_test
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+View(roc_obj)
+roc( y_test,test_predictions)
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 1])
+test_predictions[, 1]\
+test_predictions[, 1]
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+View(roc_data_test)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+test_predictions
+test_predictions <- predict(final_model, newdata = tt3,type = "response")
+roc_obj <- roc(t_test,test_predictions )
+roc_obj <- roc(y_test,test_predictions )
+test_predictions
+roc_obj <- roc(t_test,test_predictions )
+roc_obj <- roc(y_test,test_predictions )
+y_test
+test_predictions
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+View(test_predictions)
+length(unique(test_predictions[,2]))
+final_model <- randomForest(x = X_train, y = y_train,mtry = 6,ntree = 200)
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+length(unique(test_predictions[,2]))
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+final_model <- randomForest(x = X_train, y = y_train,mtry = 9,ntree = 500)
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+final_model <- randomForest(x = X_train, y = y_train,mtry = 3,ntree = 500)
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+final_model <- randomForest(x = X_train, y = y_train,mtry = 2,ntree = 800)
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+\
+final_model <- randomForest(x = X_train, y = y_train,mtry = 3,ntree = 800)
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+final_model <- randomForest(x = X_train, y = y_train,mtry = 3,ntree = 500)
+final_model <- randomForest(x = X_train, y = y_train,mtry = 3,ntree = 800)
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+final_model <- randomForest(x = X_train, y = y_train,mtry = 2,ntree = 800)
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+final_model <- randomForest(x = X_train, y = y_train,mtry = 4,ntree = 800)
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+final_model <- randomForest(x = X_train, y = y_train,mtry = 3,ntree = 800)
+final_model <- randomForest(x = X_train, y = y_train,mtry = 3,ntree = 500)
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+final_model <- randomForest(x = X_train, y = y_train,mtry = 3,ntree = 800)
+test_predictions <- predict(final_model, newdata = tt3,type = "prob")
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+auc = rep(auc(roc_obj), length(roc_obj$specificities))
+# 将ROC对象转换为数据框
+roc_data_test <- data.frame(specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC = 0.72"), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC = 0.72"), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+ggplot(roc_data_test, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+geom_line(color = "#0073C2FF", size = 1.5) +
+geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC = 0.72")), size = 8, color = "black") +
+coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+theme_pubr() +
+labs(x = "1 - Specificity", y = "Sensitivity",) +
+ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+save.image()
+View(alpha_index_family)
+View(need_sample_info)
+table(need_sample_info$group)
+View(plot_list)
+View(alpha_index_family)
+table(rownames(alpha_index_family) %in% need_sample_info$sample)
+library(stringr)
+str_repla
+str_replace(rownames(alpha_index_family),'X','')
+table(str_replace(rownames(alpha_index_family),'X','') %in% need_sample_info$sample)
+rownames(alpha_index_family)[!str_replace(rownames(alpha_index_family),'X','') %in% need_sample_info$sample]
+View(ps.genus)
+table(ps.genus@sam_data[["group"]])
+library(phyloseq)
+library(ggplot2)
+library(ggpubr)
+alpha_div <- estimate_richness(ps.genus, measures = c("Shannon", "Simpson"))
+# 添加样本分组信息
+alpha_div$group <- sample_data(ps.genus)[["group"]]
+# 查看结果
+head(alpha_div)
+pairwise_shannon <- pairwise.wilcox.test(alpha_div$Shannon, alpha_div$group, p.adjust.method = "BH")
+pairwise_simpson <- pairwise.wilcox.test(alpha_div$Simpson, alpha_div$group, p.adjust.method = "BH")
+pairwise_shannon
+View(alpha_div)
+pairwise_simpson
+pairwise_shannon
+write.csv(alpha_div,'alpha_index_table.csv',row.names = T)
+pairwise_shannon
+pairwise_simpson
+write.csv(alpha_div,'alpha_index_table.csv',row.names = T)
+pairwise_shannon
+write.csv(alpha_div,'alpha_index_table.csv',row.names = T)
+pairwise_simpson
+save.image()
+library(dplyr) #数据处理使用
+library(data.table) #数据读取使用
+library(randomForest) #RF模型使用
+library(caret) # 调参和计算模型评价参数使用
+library(pROC) #绘图使用
+library(ggplot2) #绘图使用
+library(ggpubr) #绘图使用
+library(ggprism) #绘图使用
+library(caTools) #训练集和测试集划分
+
+
+group_info <- tmp_sample_info[colnames(renamed_key_expr), "group"]
+train_data <- data.frame(group = group_info, t(renamed_key_expr[merged_importance_feature_sorted$feature[1:31],]))
+train_data_raw <- train_data
+set.seed(123)  # 设置随机种子，保证结果可复现
+split <- sample.split(train_data_raw$group, SplitRatio = 0.8)  
+train_data <- subset(train_data_raw, split == TRUE)  # 训练集
+test_data <- subset(train_data_raw, split == FALSE)
+X_train <- train_data[,2:32]
+y_train <- as.factor(train_data$group)
+ctrl <- trainControl(method = "cv", number = 10) # 选择10折交叉验证。
+# 定义参数网格
+grid <- expand.grid(mtry = c(2: 6))  # 每棵树中用于分裂的特征数量，这里只是随便给的测试，主要为了介绍如何调参，并非最优选择。
+# 使用caret包进行调参
+rf_model <- train(x = X_train, y = y_train,
+method = "rf",
+trControl = ctrl,
+tuneGrid = grid)
+# 输出最佳模型和参数
+print(rf_model)
+grid <- expand.grid(mtry = c(4))
+modellist <- list()
+# 调整的参数是决策树的数量
+for (ntree in c(50, 70, 90)) {
+set.seed(123)
+fit <- train(x = X_train, y = y_train, method="rf",
+metric="Accuracy", tuneGrid=grid,
+trControl=ctrl, ntree=ntree)
+key <- toString(ntree)
+modellist[[key]] <- fit
+print(ntree)
+}
+# compare results
+results <- resamples(modellist)
+# 输出最佳模型和参数
+summary(results) # 根据输出的结果选择ntree
+final_model <- randomForest(x = X_train, y = y_train,mtry = 6,ntree = 90)
+X_test <- test_data[, 2:32]
+y_test <- as.factor(test_data$group)
+test_predictions <- predict(final_model, newdata = test_data)
+confusion_matrix <- confusionMatrix(test_predictions, y_test)
+accuracy <- confusion_matrix$overall["Accuracy"]
+precision <- confusion_matrix$byClass["Pos Pred Value"]
+recall <- confusion_matrix$byClass["Sensitivity"]
+f1_score <- confusion_matrix$byClass["F1"]
+# 输出模型指标
+print(confusion_matrix)
+print(paste("Accuracy:", accuracy))
+print(paste("Precision:", precision))
+print(paste("Recall:", recall)) # sensitivity
+print(paste("F1 Score:", f1_score))
+library(pROC)
+	test_predictions <- predict(final_model, newdata = test_data,type = "prob")
+	# 计算ROC曲线的参数
+	roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+	roc_auc <- auc(roc_obj)
+	print(roc_auc)
+	# 将ROC对象转换为数据框
+	roc_data <- data.frame(1 - roc_obj$specificities, roc_obj$sensitivities)
+	# 绘制ROC曲线
+	ggplot(roc_data, aes(x = 1 - roc_obj$specificities, y = roc_obj$sensitivities)) +
+	geom_line(color = "#0073C2FF", size = 1.5) +
+	geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray") +
+	geom_text(aes(x = 0.8, y = 0.2, label = paste("AUC =", round(roc_auc, 2))), size = 8, color = "black") +
+	coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+	theme_pubr() +
+	labs(x = "1 - Specificity", y = "Sensitivity",) +
+	ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)
+geom_line(data = processed_ROC, aes(x = FPR, y = TPR, color = type), size = 1) + # 新曲线
+geom_text(data = auc_labels, aes(x = 0.8, y = 0.1, label = label, color = type), inherit.aes = FALSE, size = 5) +
+theme(legend.title = element_blank())
+ggplot(top_30_features, aes(x = reorder(feature, MeanDecreaseGini),
+y = MeanDecreaseGini,
+fill = group)) +
+geom_bar(stat = "identity", show.legend = TRUE) +  # 生成条形图
+coord_flip() +  # 横向条形图
+labs(x = "Feature", y = "Mean Decrease Gini") +  # 添加标签
+theme_bw(text=element_text(size=20))
+ggplot(top_30_features, aes(x = reorder(feature, MeanDecreaseGini),
+y = MeanDecreaseGini,
+fill = group)) +
+geom_bar(stat = "identity", show.legend = TRUE) +  # 生成条形图
+coord_flip() +  # 横向条形图
+labs(x = "Feature", y = "Mean Decrease Gini") +  # 添加标签
+theme_bw()+theme(text=element_text(size=20))
+ggplot(top_30_features, aes(x = reorder(feature, MeanDecreaseGini),
+y = MeanDecreaseGini,
+fill = group)) +
+geom_bar(stat = "identity", show.legend = TRUE) +  # 生成条形图
+coord_flip() +  # 横向条形图
+labs(x = "Feature", y = "Mean Decrease Gini") +  # 添加标签
+theme_bw()+theme(text=element_text(size=20,face='bold'))
+for ( i in 2:83 ){
+j=i+1
+group_info <- tmp_sample_info[colnames(renamed_key_expr), "group"]
+train_data <- data.frame(group = group_info, t(renamed_key_expr[merged_importance_feature_sorted$feature[1:i],]))
+train_data_raw <- train_data
+train_data <- subset(train_data_raw, split == TRUE)  # 训练集
+test_data <- subset(train_data_raw, split == FALSE)
+X_train <- train_data[,2:j]
+y_train <- as.factor(train_data$group)
+ctrl <- trainControl(method = "cv", number = 10,savePredictions = TRUE) # 选择10折交叉验证。
+# 定义参数网格
+grid <- expand.grid(mtry = c(2: 6))  # 每棵树中用于分裂的特征数量，这里只是随便给的测试，主要为了介绍如何调参，并非最优选择。
+# 使用caret包进行调参
+rf_model <- train(x = X_train, y = y_train,
+method = "rf",
+trControl = ctrl,
+tuneGrid = grid)
+# 输出最佳模型和参数
+#print(rf_model)
+grid <- expand.grid(mtry = c(4))
+modellist <- list()
+# 调整的参数是决策树的数量
+for (ntree in c(50, 70, 90)) {
+set.seed(123)
+fit <- train(x = X_train, y = y_train, method="rf",
+metric="Accuracy", tuneGrid=grid,
+trControl=ctrl, ntree=ntree)
+key <- toString(ntree)
+modellist[[key]] <- fit
+#print(ntree)
+}
+# compare results
+results <- resamples(modellist)
+# 输出最佳模型和参数
+#summary(results) # 根据输出的结果选择ntree
+final_model <- randomForest(x = X_train, y = y_train,mtry = 6,ntree = 90)
+X_test <- test_data[, 2:j]
+y_test <- as.factor(test_data$group)
+
+test_predictions <- predict(final_model, newdata = test_data,type = "prob")
+# 计算ROC曲线的参数
+roc_obj <- roc(response = y_test, predictor = test_predictions[, 2])
+roc_auc <- auc(roc_obj)
+cat(i,  roc_auc, "\n")
+}
+library(dplyr) #数据处理使用
+library(data.table) #数据读取使用
+library(randomForest) #RF模型使用
+library(caret) # 调参和计算模型评价参数使用
+library(pROC) #绘图使用
+library(ggplot2) #绘图使用
+library(ggpubr) #绘图使用
+library(ggprism) #绘图使用
+library(caTools) #训练集和测试集划分
+train_control <- trainControl(method = "cv", 
+                              number = 10,  # 十折交叉验证
+                              savePredictions = "all",  # 保存每一折的预测结果
+                              classProbs = TRUE,  # 计算类概率以便计算ROC
+                              summaryFunction = twoClassSummary)  # 使用AUC作为评价指标
+
+X_train <- train_data_new[,2:32]
+y_train <- as.factor(train_data_new$group)
+							  
+t_y_train <- make.names(y_train)
+tt_fit <- train(x = X_train, y = t_y_train, method="rf",
+metric="ROC",
+trControl=train_control)
+
+predictions <- tt_fit$pred
+folds <- unique(predictions$Resample)
+roc_list <- list()
+for(fold in folds) {
+# 获取当前折的预测和实际标签
+fold_data <- subset(predictions, Resample == fold)
+actual <- fold_data$obs
+predicted <- fold_data$Normal  # 假设目标变量是二分类，并且"Yes"为正类
+# 计算ROC
+roc_curve <- roc(actual, predicted)
+# 将ROC对象存入list
+roc_list[[fold]] <- roc_curve
+# 打印每一折的AUC值
+cat("Fold", fold, "AUC:", auc(roc_curve), "\n")
+}
+roc_data <- data.frame()
+# 遍历每个fold，提取ROC数据并合并到一个dataframe
+for (i in 1:length(roc_list)) {
+# 获取当前fold的ROC对象
+roc_obj <- roc_list[[i]]
+# 提取FPR, TPR和AUC
+roc_df <- data.frame(
+specificities = roc_obj$specificities,
+sensitivities = roc_obj$sensitivities,
+fold = paste0("Fold", sprintf("%02d", i)),
+auc = rep(auc(roc_obj), length(roc_obj$specificities)) # AUC值对每个点都是一样的
+)
+# 合并到总的数据框
+roc_data <- rbind(roc_data, roc_df)
+}
+
+roc_data$auc_label <- paste(roc_data$fold,'(AUC)','=',round(roc_data$auc,2))
+
+ggplot(roc_data, aes(x = 1 - specificities, y = sensitivities,color=fold)) +geom_line()+
+    geom_segment(aes(x = 0, y = 0, xend = 1, yend = 1), linetype = "dashed", color = "gray")  +
+    coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+    theme_pubr() +
+    labs(x = "1 - Specificity", y = "Sensitivity",) +
+    ggtitle("ROC Curve") +theme_prism(border = T,base_size = 20)+
+    scale_color_discrete(name = "Fold (AUC)", labels = unique(roc_data$auc_label)) +  # 更新legend的标签
+    theme(legend.position = c(0.75,0.5),legend.text = element_text(size=20,face='bold'))
+gc()
+
